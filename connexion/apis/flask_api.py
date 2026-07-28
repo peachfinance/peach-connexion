@@ -36,7 +36,8 @@ class FlaskApi(AbstractAPI):
 
     def _set_blueprint(self):
         logger.debug('Creating API blueprint: %s', self.base_path)
-        endpoint = flask_utils.flaskify_endpoint(self.base_path)
+        # Flask >= 2.3 rejects empty Blueprint names; base_path can flaskify to "" (root spec).
+        endpoint = flask_utils.flaskify_endpoint(self.base_path) or "root"
         self.blueprint = flask.Blueprint(endpoint, __name__, url_prefix=self.base_path,
                                          template_folder=str(self.options.openapi_console_ui_from_dir))
 
@@ -233,7 +234,7 @@ class FlaskApi(AbstractAPI):
         :rtype: ConnexionRequest
         """
         context_dict = {}
-        setattr(flask._request_ctx_stack.top, 'connexion_context', context_dict)
+        setattr(flask.globals.request_ctx, 'connexion_context', context_dict)
         flask_request = flask.request
         request = ConnexionRequest(
             flask_request.url,
@@ -265,7 +266,7 @@ class FlaskApi(AbstractAPI):
 
 
 def _get_context():
-    return getattr(flask._request_ctx_stack.top, 'connexion_context')
+    return getattr(flask.globals.request_ctx, 'connexion_context')
 
 
 context = LocalProxy(_get_context)

@@ -46,5 +46,7 @@ except ImportError as e:  # pragma: no cover
     AioHttpApi = _aiohttp_not_installed_error
     AioHttpApp = _aiohttp_not_installed_error
 
-# This version is replaced during release process.
-__version__ = '2020.0.dev1'
+# Upstream leaves a dev placeholder here and stamps the real version only at PyPI release
+# time; since we install this fork straight from git, set the actual base version so the
+# installed package reports 2.14.2 (not the 2020.0.dev1 placeholder). peach sc-76733.
+__version__ = '2.14.2'

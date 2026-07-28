@@ -10,7 +10,15 @@ from types import FunctionType  # NOQA
 
 import flask
 import werkzeug.exceptions
-from flask import json, signals
+from flask import signals
+
+try:
+    # Flask < 2.3 ships a JSON encoder base with handling for uuid/Markup/dataclasses; keep it so the
+    # custom encoder below preserves upstream behavior on our current Flask. Flask >= 2.3 removed it
+    # (and its default JSON provider already serializes dates as ISO), so fall back to the stdlib base.
+    from flask.json import JSONEncoder as _JSONEncoderBase
+except ImportError:
+    from json import JSONEncoder as _JSONEncoderBase
 
 from ..apis.flask_api import FlaskApi
 from ..exceptions import ProblemException
@@ -33,7 +41,11 @@ class FlaskApp(AbstractApp):
 
     def create_app(self):
         app = flask.Flask(self.import_name, **self.server_args)
-        app.json_encoder = FlaskJSONEncoder
+        # Flask < 2.3 renders datetimes as RFC-1123 by default; restore ISO output via the custom
+        # encoder. json_encoder was removed in Flask 2.3 (its default provider already emits ISO), so
+        # only set it where it is still honored.
+        if hasattr(flask.Flask, "json_encoder"):
+            app.json_encoder = FlaskJSONEncoder
         app.url_map.converters['float'] = NumberConverter
         app.url_map.converters['int'] = IntegerConverter
         return app
@@ -150,7 +162,7 @@ class FlaskApp(AbstractApp):
             raise Exception(f'Server {self.server} not recognized')
 
 
-class FlaskJSONEncoder(json.JSONEncoder):
+class FlaskJSONEncoder(_JSONEncoderBase):
     def default(self, o):
         if isinstance(o, datetime.datetime):
             if o.tzinfo:
@@ -167,7 +179,7 @@ class FlaskJSONEncoder(json.JSONEncoder):
         if isinstance(o, Decimal):
             return float(o)
 
-        return json.JSONEncoder.default(self, o)
+        return _JSONEncoderBase.default(self, o)
 
 
 class NumberConverter(werkzeug.routing.BaseConverter):
