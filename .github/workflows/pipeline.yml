@@ -6,7 +6,9 @@ on:
   pull_request:
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest is now Ubuntu 26.04, which has no Python 3.9 build for setup-python.
+    # ubuntu-24.04 has every version in the matrix below.
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         python-version: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
@@ -31,7 +33,7 @@ jobs:
 
   finish-coveralls:
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
     - name: Install "coveralls<4"
       run: pip install coveralls
